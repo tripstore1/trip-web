@@ -59,13 +59,63 @@
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx6Y21zamd1bHZodGp5Z2FleXFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc4MTQ2ODYsImV4cCI6MjEwMzM5MDY4Nn0.U8OXRTDwRi9_N8EQ4ZFafoe323LsV8XRTe1YoRcuT6w";
 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+async function loadStoreData() {
+      // 1. Отримуємо seller_id з URL або Telegram WebApp
+      const urlParams = new URLSearchParams(window.location.search);
+      let sellerId = urlParams.get('seller_id');
 
-    async function fetchProducts() {
-      const { data: products, error } = await db.from('products').select('*');
+      if (!sellerId && window.Telegram?.WebApp?.initDataUnsafe?.user) {
+        sellerId = window.Telegram.WebApp.user.id;
+      }
+
+      if (!sellerId) return;
+
+      // 2. Завантажуємо дані продавця (назва, банер, колір)
+      const { data: seller } = await db
+        .from('sellers')
+        .select('*')
+        .eq('telegram_id', Number(sellerId))
+        .maybeSingle();
+
+      if (seller) {
+        const shopTitleEl = document.querySelector('.shop-title');
+        const shopSubtitleEl = document.querySelector('.shop-subtitle');
+
+        if (shopTitleEl && seller.store_name) {
+          shopTitleEl.innerText = seller.store_name;
+        }
+
+        if (shopSubtitleEl && seller.banner_text) {
+          shopSubtitleEl.innerText = seller.banner_text;
+        }
+
+        if (seller.theme_color) {
+          if (shopTitleEl) shopTitleEl.style.color = seller.theme_color;
+          document.querySelectorAll('.product-price, .nav-item.active').forEach(el => {
+            el.style.color = seller.theme_color;
+          });
+        }
+
+        if (seller.banner_photo && seller.banner_photo.trim() !== '') {
+          const bannerEl = document.querySelector('.banner');
+          if (bannerEl) {
+            bannerEl.style.backgroundImage = `url('${seller.banner_photo}')`;
+            bannerEl.style.backgroundSize = 'cover';
+            bannerEl.style.backgroundPosition = 'center';
+          }
+        }
+      }
+
+      // 3. Завантажуємо товари саме цього продавця
+      const { data: products, error } = await db
+        .from('products')
+        .select('*')
+        .eq('seller_id', Number(sellerId));
+
       const container = document.getElementById('productList');
 
       if (error || !products || products.length === 0) {
-        container.innerHTML = '<div style="grid-column: span 2; color: #64748b; font-size: 14px;">Товарів поки немає. Додайте їх через бота!</div>';
+        container.innerHTML = '<div style="grid-column: span 2; color: #64748b; font-size: 14px;">Товарів поки немає. Додайте їх через бот</div>';
         return;
       }
 
@@ -80,7 +130,6 @@
       `).join('');
     }
 
-    fetchProducts();
-  </script>
+    loadStoreData();
 </body>
 </html>
