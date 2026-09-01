@@ -350,7 +350,6 @@
     }
 
     async function loadStore() {
-      // 1. Зчитуємо seller_id з URL або Telegram SDK
       const urlParams = new URLSearchParams(window.location.search);
       let sellerId = urlParams.get('seller_id');
 
@@ -358,14 +357,11 @@
         sellerId = window.Telegram.WebApp.user.id;
       }
 
-      console.log('Отриманий seller_id:', sellerId);
-
       if (!sellerId) {
         document.getElementById('home-products').innerHTML = '<div class="empty-state">ID продавця не вказано</div>';
         return;
       }
 
-      // 2. Отримуємо дані про магазин
       const { data: seller } = await supabase
         .from('sellers')
         .select('*')
@@ -373,33 +369,41 @@
         .maybeSingle();
 
       if (seller) {
-        // Оновлюємо колір
-        if (seller.theme_color) {
-          document.documentElement.style.setProperty('--accent-color', seller.theme_color);
+        const themeColor = seller.theme_color || '#275700';
+
+        // Застосовуємо акцентний колір на весь сайт
+        document.documentElement.style.setProperty('--accent-color', themeColor);
+
+        // Перевіряємо кольори для адаптації тексту
+        if (themeColor.toUpperCase() === '#FFFFFF') {
+          document.querySelectorAll('.add-btn, .cart-checkout-btn').forEach(btn => {
+            btn.style.color = '#0f0f11';
+          });
+        } else {
+          document.querySelectorAll('.add-btn, .cart-checkout-btn').forEach(btn => {
+            btn.style.color = '#ffffff';
+          });
         }
 
-        // Оновлюємо заголовок та опис
         if (seller.store_name) document.getElementById('store-title').innerText = seller.store_name;
         if (seller.banner_text) document.getElementById('store-subtitle').innerText = seller.banner_text;
 
-        // Оновлюємо банер
         const bannerEl = document.getElementById('banner');
         if (seller.banner_photo && seller.banner_photo.trim() !== '') {
           bannerEl.style.backgroundImage = `url('${seller.banner_photo}')`;
         } else {
           bannerEl.style.backgroundImage = 'none';
+          bannerEl.style.backgroundColor = themeColor;
         }
 
         document.getElementById('profile-store').innerText = seller.store_name || 'Свій магазин';
       }
 
-      // Профіль
       const user = window.Telegram?.WebApp?.initDataUnsafe?.user;
       if (user) {
         document.getElementById('profile-name').innerText = `${user.first_name || ''} ${user.last_name || ''}`.trim();
       }
 
-      // 3. Завантажуємо товари
       const { data: products } = await supabase
         .from('products')
         .select('*')
@@ -469,7 +473,7 @@
               <div class="cart-item-title">${item.name}</div>
               <div class="cart-item-price">${item.price} грн</div>
             </div>
-            <button class="add-btn" style="background:#ff3b30;" onclick="removeFromCart(${index})">✕</button>
+            <button class="add-btn" style="background:#ff3b30; color:#fff;" onclick="removeFromCart(${index})">✕</button>
           </div>
         `;
       }).join('');
