@@ -2,134 +2,496 @@
 <html lang="uk">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>TRIP STORE</title>
+  <!-- Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-    body { background-color: #0b0b0e; color: #ffffff; padding: 16px; padding-bottom: 80px; }
-    
-    .header { margin-bottom: 20px; }
-    .banner { width: 100%; height: 160px; background: linear-gradient(135deg, #1e293b, #0f172a); border-radius: 16px; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
-    .shop-title { font-size: 24px; font-weight: 800; color: #fff; }
-    .shop-subtitle { font-size: 13px; color: #94a3b8; margin-top: 4px; }
-    
-    .section-title { font-size: 16px; font-weight: 700; margin: 20px 0 12px; color: #e2e8f0; }
-    
-    .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .product-card { background: #16161e; border: 1px solid #232330; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
-    .product-img { width: 100%; height: 140px; object-fit: cover; background: #232330; }
-    .product-info { padding: 10px; display: flex; flex-direction: column; flex-grow: 1; justify-content: space-between; }
-    .product-name { font-size: 14px; font-weight: 600; color: #f1f5f9; margin-bottom: 6px; }
-    .product-price { font-size: 15px; font-weight: 700; color: #3b82f6; }
-    
-    .nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #121218; border-top: 1px solid #232330; display: flex; justify-content: space-around; padding: 12px 0; }
-    .nav-item { color: #64748b; text-decoration: none; font-size: 11px; text-align: center; }
-    .nav-item.active { color: #3b82f6; font-weight: 600; }
+    :root {
+      --accent-color: #275700;
+      --bg-color: #0f0f11;
+      --card-bg: #1a1a1e;
+      --text-color: #ffffff;
+      --text-muted: #a0a0ab;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      padding-bottom: 70px;
+      user-select: none;
+    }
+
+    /* Вкладки */
+    .tab-content {
+      display: none;
+      padding: 16px;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Банер */
+    .banner {
+      width: 100%;
+      min-height: 160px;
+      border-radius: 16px;
+      background-color: var(--accent-color);
+      background-size: cover;
+      background-position: center;
+      position: relative;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      margin-bottom: 20px;
+    }
+
+    .banner-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.85) 100%);
+      z-index: 1;
+    }
+
+    .banner-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .banner-title {
+      font-size: 22px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .banner-subtitle {
+      font-size: 13px;
+      color: #ddd;
+    }
+
+    /* Заголовки розділів */
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    /* Сітка товарів */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .product-card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .product-img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 10px;
+      background-color: #25252b;
+      margin-bottom: 8px;
+    }
+
+    .product-name {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      line-height: 1.2;
+    }
+
+    .product-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .product-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+    }
+
+    .product-price {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .add-btn {
+      background: var(--accent-color);
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .add-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Кошик */
+    .cart-item {
+      display: flex;
+      align-items: center;
+      background: var(--card-bg);
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+
+    .cart-item img {
+      width: 50px;
+      height: 50px;
+      border-radius: 8px;
+      object-fit: cover;
+      margin-right: 12px;
+    }
+
+    .cart-item-info {
+      flex: 1;
+    }
+
+    .cart-item-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .cart-item-price {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .cart-checkout-btn {
+      width: 100%;
+      background: var(--accent-color);
+      color: #fff;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 16px;
+      cursor: pointer;
+    }
+
+    /* Порожній стан */
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 40px 0;
+      font-size: 14px;
+    }
+
+    /* Нижнє меню (TabBar) */
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: rgba(18, 18, 20, 0.95);
+      backdrop-filter: blur(10px);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      z-index: 100;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-decoration: none;
+      cursor: pointer;
+      width: 25%;
+      height: 100%;
+      border: none;
+      background: none;
+    }
+
+    .nav-item.active {
+      color: var(--text-color);
+    }
+
+    .nav-icon {
+      font-size: 18px;
+      margin-bottom: 2px;
+    }
   </style>
 </head>
 <body>
 
-  <div class="header">
-    <div class="banner">
-      <h1 class="shop-title" id="shopName">TRIP STORE 🇺🇦</h1>
-      <p class="shop-subtitle" id="shopDesc">Оригінальний одяг та аксесуари</p>
+  <!-- ВКЛАДКА 1: ГОЛОВНА -->
+  <div id="tab-home" class="tab-content active">
+    <div id="banner" class="banner">
+      <div class="banner-overlay"></div>
+      <div class="banner-content">
+        <div id="store-title" class="banner-title">TRIP STORE 🇺🇦</div>
+        <div id="store-subtitle" class="banner-subtitle">Оригінальний одяг та аксесуари</div>
+      </div>
+    </div>
+
+    <div class="section-title">Каталог товарів</div>
+    <div id="home-products" class="products-grid">
+      <div class="empty-state">Завантаження товарів...</div>
     </div>
   </div>
 
-  <div class="section-title">Каталог товарів</div>
-  <div class="products-grid" id="productList">
-    <div style="grid-column: span 2; color: #64748b; font-size: 14px;">Завантаження товарів...</div>
+  <!-- ВКЛАДКА 2: КАТАЛОГ -->
+  <div id="tab-catalog" class="tab-content">
+    <div class="section-title">Усі товари</div>
+    <div id="catalog-products" class="products-grid">
+      <div class="empty-state">Завантаження...</div>
+    </div>
   </div>
 
-  <div class="nav-bar">
-    <div class="nav-item active">🏠<br>Головна</div>
-    <div class="nav-item">📦<br>Каталог</div>
-    <div class="nav-item">🛒<br>Кошик</div>
-    <div class="nav-item">👤<br>Профіль</div>
+  <!-- ВКЛАДКА 3: КОШИК -->
+  <div id="tab-cart" class="tab-content">
+    <div class="section-title">Ваш кошик</div>
+    <div id="cart-list">
+      <div class="empty-state">Кошик порожній</div>
+    </div>
+    <div id="cart-total" style="margin-top: 15px; font-weight: 700; font-size: 16px; display: none;">
+      Всього: <span id="cart-total-price">0</span> грн
+      <button class="cart-checkout-btn" onclick="checkout()">Оформити замовлення</button>
+    </div>
   </div>
+
+  <!-- ВКЛАДКА 4: ПРОФІЛЬ -->
+  <div id="tab-profile" class="tab-content">
+    <div class="section-title">Профіль</div>
+    <div class="product-card" style="padding: 16px;">
+      <div style="font-weight: 700; margin-bottom: 6px;" id="profile-name">Користувач</div>
+      <div style="font-size: 13px; color: var(--text-muted);">Магазин: <span id="profile-store">-</span></div>
+    </div>
+  </div>
+
+  <!-- НИЖНЯ НАВІГАЦІЯ -->
+  <nav class="nav-bar">
+    <button class="nav-item active" onclick="switchTab('home')">
+      <span class="nav-icon">🏠</span>
+      <span>Головна</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('catalog')">
+      <span class="nav-icon">📦</span>
+      <span>Каталог</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('cart')">
+      <span class="nav-icon">🛒</span>
+      <span>Кошик</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('profile')">
+      <span class="nav-icon">👤</span>
+      <span>Профіль</span>
+    </button>
+  </nav>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
+    const SUPABASE_URL = "https://ytxtwvwpxwndbdfxlzzr.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl0eHR3dndweHduZGJkZnhsenpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDEyMzg4MDAsImV4cCI6MjA1NjgxNDgwMH0.1D-W1Z4Y9d-47_6V0r1fE1x1v7_9y-4f7";
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const SUPABASE_URL = "https://lzcmsjgulvhtjygaeyqr.supabase.co";
-    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx6Y21zamd1bHZodGp5Z2FleXFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc4MTQ2ODYsImV4cCI6MjEwMzM5MDY4Nn0.U8OXRTDwRi9_N8EQ4ZFafoe323LsV8XRTe1YoRcuT6w";
+    let currentProducts = [];
+    let cart = [];
 
-    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-async function loadStoreData() {
-      // 1. Отримуємо seller_id з URL або Telegram WebApp
+    // Ініціалізація Telegram WebApp
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    // Перемикання вкладок
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+      const activeTab = document.getElementById(`tab-${tabName}`);
+      if (activeTab) activeTab.classList.add('active');
+
+      const tabs = ['home', 'catalog', 'cart', 'profile'];
+      const index = tabs.indexOf(tabName);
+      if (index !== -1) {
+        document.querySelectorAll('.nav-item')[index].classList.add('active');
+      }
+    }
+
+    async function loadStore() {
+      // 1. Зчитуємо seller_id з URL або Telegram SDK
       const urlParams = new URLSearchParams(window.location.search);
       let sellerId = urlParams.get('seller_id');
 
-      if (!sellerId && window.Telegram?.WebApp?.initDataUnsafe?.user) {
+      if (!sellerId && window.Telegram?.WebApp?.initDataUnsafe?.user?.id) {
         sellerId = window.Telegram.WebApp.user.id;
       }
 
-      if (!sellerId) return;
+      console.log('Отриманий seller_id:', sellerId);
 
-      // 2. Завантажуємо дані продавця (назва, банер, колір)
-      const { data: seller } = await db
+      if (!sellerId) {
+        document.getElementById('home-products').innerHTML = '<div class="empty-state">ID продавця не вказано</div>';
+        return;
+      }
+
+      // 2. Отримуємо дані про магазин
+      const { data: seller } = await supabase
         .from('sellers')
         .select('*')
         .eq('telegram_id', Number(sellerId))
         .maybeSingle();
 
       if (seller) {
-        const shopTitleEl = document.querySelector('.shop-title');
-        const shopSubtitleEl = document.querySelector('.shop-subtitle');
-
-        if (shopTitleEl && seller.store_name) {
-          shopTitleEl.innerText = seller.store_name;
-        }
-
-        if (shopSubtitleEl && seller.banner_text) {
-          shopSubtitleEl.innerText = seller.banner_text;
-        }
-
+        // Оновлюємо колір
         if (seller.theme_color) {
-          if (shopTitleEl) shopTitleEl.style.color = seller.theme_color;
-          document.querySelectorAll('.product-price, .nav-item.active').forEach(el => {
-            el.style.color = seller.theme_color;
-          });
+          document.documentElement.style.setProperty('--accent-color', seller.theme_color);
         }
 
+        // Оновлюємо заголовок та опис
+        if (seller.store_name) document.getElementById('store-title').innerText = seller.store_name;
+        if (seller.banner_text) document.getElementById('store-subtitle').innerText = seller.banner_text;
+
+        // Оновлюємо банер
+        const bannerEl = document.getElementById('banner');
         if (seller.banner_photo && seller.banner_photo.trim() !== '') {
-          const bannerEl = document.querySelector('.banner');
-          if (bannerEl) {
-            bannerEl.style.backgroundImage = `url('${seller.banner_photo}')`;
-            bannerEl.style.backgroundSize = 'cover';
-            bannerEl.style.backgroundPosition = 'center';
-          }
+          bannerEl.style.backgroundImage = `url('${seller.banner_photo}')`;
+        } else {
+          bannerEl.style.backgroundImage = 'none';
         }
+
+        document.getElementById('profile-store').innerText = seller.store_name || 'Свій магазин';
       }
 
-      // 3. Завантажуємо товари саме цього продавця
-      const { data: products, error } = await db
+      // Профіль
+      const user = window.Telegram?.WebApp?.initDataUnsafe?.user;
+      if (user) {
+        document.getElementById('profile-name').innerText = `${user.first_name || ''} ${user.last_name || ''}`.trim();
+      }
+
+      // 3. Завантажуємо товари
+      const { data: products } = await supabase
         .from('products')
         .select('*')
         .eq('seller_id', Number(sellerId));
 
-      const container = document.getElementById('productList');
+      currentProducts = products || [];
+      renderProducts(currentProducts);
+    }
 
-      if (error || !products || products.length === 0) {
-        container.innerHTML = '<div style="grid-column: span 2; color: #64748b; font-size: 14px;">Товарів поки немає. Додайте їх через бот</div>';
+    function renderProducts(products) {
+      const homeGrid = document.getElementById('home-products');
+      const catalogGrid = document.getElementById('catalog-products');
+
+      if (!products || products.length === 0) {
+        const emptyHtml = '<div class="empty-state">Товарів поки немає</div>';
+        homeGrid.innerHTML = emptyHtml;
+        catalogGrid.innerHTML = emptyHtml;
         return;
       }
 
-      container.innerHTML = products.map(p => `
+      const html = products.map(p => `
         <div class="product-card">
-          <img class="product-img" src="${p.image_url || 'https://via.placeholder.com/150'}" />
-          <div class="product-info">
-            <div class="product-name">${p.name}</div>
-            <div class="product-price">${p.price} грн</div>
+          <img class="product-img" src="${p.image_url || 'https://via.placeholder.com/150'}" alt="${p.name}">
+          <div class="product-name">${p.name}</div>
+          <div class="product-desc">${p.description || ''}</div>
+          <div class="product-bottom">
+            <div class="product-price">${p.price} ₴</div>
+            <button class="add-btn" onclick="addToCart(${p.id})">+ Додати</button>
           </div>
         </div>
       `).join('');
+
+      homeGrid.innerHTML = html;
+      catalogGrid.innerHTML = html;
     }
 
-    loadStoreData();
+    function addToCart(productId) {
+      const prod = currentProducts.find(p => p.id === productId);
+      if (!prod) return;
+
+      cart.push(prod);
+      updateCartUI();
+
+      if (window.Telegram?.WebApp?.HapticFeedback) {
+        window.Telegram.WebApp.HapticFeedback.impactOccurred('medium');
+      }
+    }
+
+    function updateCartUI() {
+      const cartList = document.getElementById('cart-list');
+      const cartTotal = document.getElementById('cart-total');
+      const totalPriceEl = document.getElementById('cart-total-price');
+
+      if (cart.length === 0) {
+        cartList.innerHTML = '<div class="empty-state">Кошик порожній</div>';
+        cartTotal.style.display = 'none';
+        return;
+      }
+
+      let total = 0;
+      cartList.innerHTML = cart.map((item, index) => {
+        total += Number(item.price);
+        return `
+          <div class="cart-item">
+            <img src="${item.image_url || 'https://via.placeholder.com/50'}" alt="${item.name}">
+            <div class="cart-item-info">
+              <div class="cart-item-title">${item.name}</div>
+              <div class="cart-item-price">${item.price} грн</div>
+            </div>
+            <button class="add-btn" style="background:#ff3b30;" onclick="removeFromCart(${index})">✕</button>
+          </div>
+        `;
+      }).join('');
+
+      totalPriceEl.innerText = total;
+      cartTotal.style.display = 'block';
+    }
+
+    function removeFromCart(index) {
+      cart.splice(index, 1);
+      updateCartUI();
+    }
+
+    function checkout() {
+      if (cart.length === 0) return;
+      alert('Дякуємо за замовлення! Менеджер зв’яжеться з вами у Telegram.');
+      cart = [];
+      updateCartUI();
+    }
+
+    // Старт завантаження
+    loadStore();
+  </script>
 </body>
 </html>
